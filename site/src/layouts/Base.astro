@@ -7,6 +7,7 @@
 import { Font } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import { href } from '../lib/href';
+import * as ogImage from '../pages/og.png';
 import '../styles/global.css';
 
 interface Props {
@@ -16,7 +17,12 @@ interface Props {
 
 const { title, description } = Astro.props;
 
-const pageTitle = Astro.url.pathname === import.meta.env.BASE_URL ? title : `${title} — Stradella clef`;
+// Trailing slashes vary between the dev server and the built site, so compare without them.
+const here = Astro.url.pathname.replace(/\/$/, '');
+const pageTitle = here === import.meta.env.BASE_URL.replace(/\/$/, '') ? title : `${title} — Stradella clef`;
+
+// Link previews fetch the image from elsewhere, so it needs an absolute URL.
+const ogImageUrl = new URL(href('/og.png'), Astro.url);
 
 // A page joins the nav by giving itself a `nav` block in its frontmatter, rather than being listed here — so a new page (about.mdx, say) appears without editing this layout. The index page deliberately has no `nav` block: it's already reachable from the site title.
 const navPages = await getCollection('pages', ({ data }) => Boolean(data.nav));
@@ -26,9 +32,6 @@ const nav = [
         .map(({ id, data }) => ({ label: data.nav!.label, path: id === 'index' ? '' : `${id}/` })),
     { label: 'GitHub', path: 'https://github.com/orac/stradella-clef', external: true },
 ];
-
-// Trailing slashes vary between the dev server and the built site, so compare without them.
-const here = Astro.url.pathname.replace(/\/$/, '');
 ---
 
 <html lang="en-GB">
@@ -40,6 +43,14 @@ const here = Astro.url.pathname.replace(/\/$/, '');
         <meta property="og:title" content={pageTitle} />
         {description && <meta property="og:description" content={description} />}
         <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Stradella clef" />
+        <meta property="og:url" content={Astro.url.href} />
+        <meta property="og:image" content={ogImageUrl} />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content={String(ogImage.width)} />
+        <meta property="og:image:height" content={String(ogImage.height)} />
+        <meta property="og:image:alt" content={ogImage.alt} />
+        <meta name="twitter:card" content="summary_large_image" />
         <link rel="canonical" href={Astro.url.href} />
         <Font cssVariable="--font-display" preload />
         <Font cssVariable="--font-body" preload />
